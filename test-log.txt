@@ -1,0 +1,37 @@
+
+> vortex-bot@1.0.0 test
+> node test/dry-run.js && node test/telegram-dry-run.js && node test/panel-dry-run.js
+
+PASS  "oi" -> contém "Vortex Play TV"
+PASS  "Olá, bom dia" -> contém "teste grátis"
+PASS  "teste iptv" -> contém "https://seventvpainel.top/api/chatbot/QELode5Dgr/VpKDaJWRAa"
+PASS  "TESTE" -> contém "TV Box"
+PASS  "preço" -> contém "R$ 35"
+PASS  "quanto custa o plano?" -> contém "R$ 90"
+PASS  "pix" -> contém "23601c3f-01ba-4c26-a398-3248df712d4b"
+PASS  "quero pagar" -> contém "comprovante"
+PASS  "renovar" -> contém "R$ 35"
+PASS  "renovação" -> contém "Pix"
+PASS  "canal" -> contém "whatsapp.com/channel/0029Vb9aS05JkK78UAv9I93g"
+PASS  "qualquer outra coisa" -> contém "teste grátis"
+PASS  nenhuma resposta inventa usuário/senha
+
+OK: 12 casos passaram.
+PASS  /start -> contém "Vortex Play TV"
+PASS  /teste -> contém "https://seventvpainel.top/api/chatbot/QELode5Dgr/VpKDaJWRAa"
+PASS  /preco -> contém "R$ 360"
+PASS  /pix -> contém "23601c3f-01ba-4c26-a398-3248df712d4b"
+PASS  oi (telegram) -> contém "teste grátis"
+PASS  post launch -> contém "Vortex Play TV"
+PASS  post teste -> contém "6 horas"
+PASS  post preco -> contém "R$ 180"
+PASS  post pix -> contém "Nubank"
+
+OK: Telegram dry-run passou.
+PASS  teste dry-run não cria nada
+PASS  teste usa link do ChatBot
+PASS  teste 6h, custo 0 créditos
+PASS  cliente 3 meses custa R$ 50 no painel
+PASS  fallback manual inclui telefone e aparelho
+
+OK: painel dry-run passou.

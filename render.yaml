@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: vortex-bot
+    env: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # WhatsApp session persists only if a disk is attached; on the free
+      # plan the QR may need re-scanning after a redeploy/sleep.
+      # Telegram (optional, only if Miguel creates the bot later):
+      # - key: TELEGRAM_BOT_TOKEN
+      #   sync: false
+      # - key: TELEGRAM_CHANNEL_ID
+      #   sync: false
+      # Seven TV Revenda API (optional, pending discovery — see panel/README.md):
+      # - key: SEVENTV_API_URL
+      #   value: https://seventvpainel.top
+      # - key: SEVENTV_API_KEY
+      #   sync: false
