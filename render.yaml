@@ -1,21 +1,44 @@
+# Render Blueprint — Vortex Play TV bot (plano FREE)
+# DECISÃO VERIFICADA (docs render.com, 2026-12-05):
+# - Plano free NÃO existe para Background Worker, Private Service nem Cron Job.
+#   Só Web Service e Static Site aceitam plan: free.
+# - Por isso o bot roda como Web Service (type: web) e PRECISA escutar uma
+#   porta em 0.0.0.0:$PORT — o index.js sobe GET /health (src/health.js).
+#   Sem isso o deploy falha com "no open ports detected".
+# - Limite do free: o serviço dorme após 15 min sem tráfego de entrada.
+#   Enquanto dorme, o WhatsApp desconecta; ao acordar, o Baileys tenta
+#   reconectar com a sessão em auth_info/ (que NÃO persiste entre deploys
+#   no free, sem disco — pode exigir novo QR). Plano pago resolve isso.
+# Criar no Render: Dashboard > New > Blueprint > conecte o repositório
+# donodohappymod-sudo/vortex-play-bot, branch main. Não mexer nos
+# projetos antigos do workspace "My Workspace".
 services:
   - type: web
     name: vortex-bot
+    branch: main
     env: docker
     dockerfilePath: ./Dockerfile
     plan: free
+    healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
+      # O Render define PORT sozinho (padrão 10000) — não fixar aqui.
       # WhatsApp session persists only if a disk is attached; on the free
       # plan the QR may need re-scanning after a redeploy/sleep.
-      # Telegram (optional, only if Miguel creates the bot later):
+      # Telegram (opcional, só quando Miguel criar o bot no BotFather):
       # - key: TELEGRAM_BOT_TOKEN
       #   sync: false
       # - key: TELEGRAM_CHANNEL_ID
       #   sync: false
-      # Seven TV Revenda API (optional, pending discovery — see panel/README.md):
+      # Seven TV Revenda API (opcional, pendente de descoberta — ver panel/README.md):
       # - key: SEVENTV_API_URL
       #   value: https://seventvpainel.top
       # - key: SEVENTV_API_KEY
+      #   sync: false
+      # - key: SEVENTV_API_TEST_ENDPOINT
+      #   sync: false
+      # - key: SEVENTV_API_CUSTOMER_ENDPOINT
+      #   sync: false
+      # - key: SEVENTV_API_RENEW_ENDPOINT
       #   sync: false

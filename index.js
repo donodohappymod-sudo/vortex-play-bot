@@ -8,6 +8,15 @@ const pino = require('pino');
 const { default: makeWASocket, useMultiFileAuthState, DisconnectReason } = require('@whiskeysockets/baileys');
 const { getReply } = require('./src/replies');
 const { generateQrFile } = require('./src/qr');
+const { startHealthServer } = require('./src/health');
+
+// Render (Web Service free): precisa escutar uma porta, senão o deploy
+// falha. O servidor de saúde sobe ANTES do WhatsApp e é independente dele.
+let whatsappConnected = false;
+startHealthServer({
+  port: process.env.PORT,
+  getStatus: () => ({ whatsapp: whatsappConnected ? 'connected' : 'not-connected' }),
+});
 
 const QR_PATH = path.join(__dirname, 'qr.png');
 
@@ -27,10 +36,12 @@ async function start(attempt = 1) {
       console.log(`[vortex-bot] QR salvo em ${QR_PATH} — escaneie no WhatsApp > Aparelhos conectados`);
     }
     if (connection === 'open') {
+      whatsappConnected = true;
       console.log('[vortex-bot] WhatsApp conectado.');
       if (fs.existsSync(QR_PATH)) fs.unlinkSync(QR_PATH);
     }
     if (connection === 'close') {
+      whatsappConnected = false;
       const code = lastDisconnect?.error?.output?.statusCode;
       const shouldReconnect = code !== DisconnectReason.loggedOut && attempt < 5;
       console.log(`[vortex-bot] Conexão fechada (code ${code}). Tentativa ${attempt}/5. Reconectar: ${shouldReconnect}`);

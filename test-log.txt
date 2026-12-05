@@ -1,6 +1,12 @@
+Vortex Play TV bot — log de testes
+Data: 2026-12-05
+Comando: npm test
+  (node test/dry-run.js && node test/telegram-dry-run.js &&
+   node test/panel-dry-run.js && node test/health-dry-run.js)
+Resultado: exit 0 — 34/34 PASS
 
 > vortex-bot@1.0.0 test
-> node test/dry-run.js && node test/telegram-dry-run.js && node test/panel-dry-run.js
+> node test/dry-run.js && node test/telegram-dry-run.js && node test/panel-dry-run.js && node test/health-dry-run.js
 
 PASS  "oi" -> contém "Vortex Play TV"
 PASS  "Olá, bom dia" -> contém "teste grátis"
@@ -35,3 +41,32 @@ PASS  cliente 3 meses custa R$ 50 no painel
 PASS  fallback manual inclui telefone e aparelho
 
 OK: painel dry-run passou.
+PASS  GET /health responde 200
+PASS  GET /health status ok
+PASS  GET /health service vortex-bot
+PASS  GET /health inclui status do WhatsApp
+PASS  GET /health inclui uptime
+PASS  GET / responde 200
+PASS  rota desconhecida responde 404
+
+OK: health dry-run passou.
+
+---
+Verificações extras (mesma data, fora do npm test):
+- node telegram/bot.js --dry-run: /start, /teste, /preco, /pix e "oi" com os
+  textos corretos (teste 6h, tabela R$ 35/90/180/360, Pix Nubank).
+- node telegram/post.js <launch|teste|preco|pix> --dry-run: textos corretos
+  e "(Nada foi enviado. Para enviar, configure TELEGRAM_BOT_TOKEN e
+  TELEGRAM_CHANNEL_ID.)".
+- node --check em index.js, src/health.js e test/health-dry-run.js: OK.
+  package.json válido (JSON.parse OK).
+- Startup real: PORT=18099 node index.js — GET /health respondeu
+  {"status":"ok","service":"vortex-bot","uptimeSeconds":6,"whatsapp":"not-connected"}
+  e GET / respondeu "Vortex Play TV — bot rodando. Saúde em /health".
+  Enquanto isso o Baileys tentou conectar e fechou com código 408
+  (tentativas 1/5, 2/5, 3/5...) — WebSocket do WhatsApp bloqueado nesta VM,
+  sem evento de QR. Nenhum qr.png foi gerado; auth_info/ continua vazia.
+  Isso é limitação do ambiente de build, não do código.
+
+Total: 34/34 PASS (13 WhatsApp + 9 Telegram + 5 painel + 7 saúde).
+Nenhum cliente/teste real criado, nenhuma mensagem enviada, nada pago.

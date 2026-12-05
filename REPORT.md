@@ -1,7 +1,9 @@
 # REPORT — Vortex Play TV Bot
 
-Data: 2026-12-05
+Data: 2026-12-05 (revisão de organização e testes 100%)
 Projeto: `~/workspace/vortex-bot/`
+Repositório: https://github.com/donodohappymod-sudo/vortex-play-bot
+Branch local: `main` | Remote: `origin` (adicionado, ver "Push" abaixo)
 
 ## O que foi construído
 
@@ -14,50 +16,133 @@ Projeto: `~/workspace/vortex-bot/`
 - **Painel Seven TV** — `panel/client.js` + `panel/README.md`.
   Funciona hoje: link de teste do ChatBot.
   API de Revenda: dry-run apenas, sem endpoint/chave.
-- **Deploy gratuito** — `render.yaml` + `Dockerfile` (Render, plano free).
-  Repositório git local pronto para push; **nada foi enviado ao GitHub**
-  (sem conta/credenciais).
+- **Saúde HTTP (novo, 2026-12-05)** — `src/health.js`: `GET /health`
+  (JSON com `status`, `service`, `uptimeSeconds` e status do WhatsApp)
+  e `GET /`. Sobe antes do Baileys e é independente dele. Sem ele o
+  deploy no Render free falharia — ver "Deploy" abaixo.
 
-## Verificação feita aqui
+## Organização feita em 2026-12-05
 
-- `npm test` — dry-run WhatsApp (12 casos), Telegram e painel. Tudo passou.
-  Ver log em `test-log.txt`.
-- Geração de QR em imagem: verificada com `src/qr.js` — gera PNG 512×512.
-- **Início ao vivo do WhatsApp NÃO completou nesta VM:** `npm start`
-  com Baileys 6.7.24 e depois 7.0.2 tentou conectar e fechou com
-  código 408 (timeout), 5 tentativas, sem o evento de QR chegar.
-  Teste direto de WebSocket para `wss://web.whatsapp.com/ws/chat`
-  falhou com erro TLS (`wrong version number`), embora HTTPS para
-  `web.whatsapp.com` responda 200 — ou seja, a rede desta VM não
-  deixa o Baileys abrir o WebSocket do WhatsApp. Isso é limitação
-  do ambiente de build, não do código: no Render / no computador do
-  Miguel, onde o WebSocket funciona, o bot deve emitir o QR
-  normalmente e salvar `qr.png`. **Nenhum QR válido foi gerado aqui
-  e nenhum foi deixado no projeto** (um QR de teste foi gerado e apagado).
+- Branch `master` renomeada para `main` (padrão do GitHub/Render).
+- Remote `origin` adicionado:
+  `https://github.com/donodohappymod-sudo/vortex-play-bot.git` (só o
+  remote — nenhum push feito, ver "Push").
+- `.gitignore` conferido e reforçado: `node_modules/`, `auth_info/`,
+  `qr.png`, `.env`, `.env.*`, `*.log`, `.DS_Store`. `git ls-files`
+  lista só arquivos do projeto; `auth_info/` está vazia e sem `qr.png`.
+- Sem senhas/tokens no código: busca por senha/token/chave não achou
+  valor real (só placeholders e `process.env.*`).
+- `render.yaml` e `Dockerfile` ajustados para o Render free
+  (`branch: main`, `healthCheckPath: /health`, `EXPOSE 10000`).
+- `npm test` agora roda 4 suites, incluindo o novo `test/health-dry-run.js`.
+- Novos arquivos: `src/health.js`, `test/health-dry-run.js`, `CHECKLIST.md`.
+- Nada desnecessário para remover: `node_modules/` não está no git e
+  `auth_info/` está vazia.
 
-## Como o Miguel conecta o WhatsApp
+## Testes — 34/34 PASS (ver CHECKLIST.md e test-log.txt)
 
-1. No computador/servidor onde o bot vai rodar: `npm install && npm start`.
-2. Abrir o arquivo `qr.png` gerado na pasta do projeto.
-3. No celular do número 61 99878-7982: WhatsApp > Aparelhos conectados >
-   Conectar um aparelho > escanear o QR.
-4. Pronto: o bot passa a responder. A sessão fica em `auth_info/`
-   (gitignored — não compartilhar nem commitar).
+`npm test` — exit 0, em 2026-12-05:
+- WhatsApp (`test/dry-run.js`): 13/13 — oi, teste 6h com link, preços
+  (1m R$ 35, 3m R$ 90, 6m R$ 180, 12m R$ 360), Pix Nubank com a chave
+  aleatória, renovação, canal, fallback, e a checagem de segurança
+  "nenhuma resposta inventa usuário/senha".
+- Telegram (`test/telegram-dry-run.js`): 9/9 — `/start`, `/teste`,
+  `/preco`, `/pix`, `oi`, posts launch/teste/preço/pix.
+- Painel (`test/panel-dry-run.js`): 5/5 — dry-run não cria nada, link
+  do ChatBot, teste 6h custo 0 créditos, cliente 3 meses R$ 50 no
+  painel, fallback manual com telefone e aparelho.
+- Saúde (`test/health-dry-run.js`): 7/7 — `GET /health` 200 com
+  `status: ok`, `GET /` 200, rota desconhecida 404.
+- Extras: `node telegram/bot.js --dry-run` e
+  `node telegram/post.js <launch|teste|preco|pix> --dry-run` exibem os
+  textos corretos e "Nada foi enviado". `node --check` em `index.js`,
+  `src/health.js`, `test/health-dry-run.js`: OK.
+- Startup real: `PORT=18099 node index.js` — `GET /health` respondeu
+  `{"status":"ok","service":"vortex-bot","whatsapp":"not-connected"}`
+  enquanto o Baileys tentava conectar. Saúde independente do WhatsApp.
+
+## Deploy — Render (decisão verificada nos docs render.com)
+
+- **Tipo exato: Web Service, plano free** (`type: web`, `plan: free`,
+  `branch: main`, `healthCheckPath: /health`).
+- **Background Worker NÃO é opção no free**: o plano free não existe
+  para Background Worker, Private Service nem Cron Job — só Web Service
+  e Static Site aceitam `plan: free`.
+- Todo Web Service precisa escutar uma porta em `0.0.0.0:$PORT`
+  (padrão 10000, definido pelo Render) — o `GET /health` existe para
+  isso. O bot Baileys sozinho não escutava nada e o deploy falharia
+  com "no open ports detected".
+- **Limite do free**: o serviço dorme após 15 min sem tráfego de
+  entrada; enquanto dorme, o WhatsApp desconecta. A sessão em
+  `auth_info/` não persiste entre deploys no free (sem disco), então
+  pode exigir novo QR após redeploy. Plano pago / VPS resolve.
+- Variáveis de ambiente (só no Render, nunca no código):
+  - Obrigatória: nenhuma além do que o Render já define (`PORT`, `NODE_ENV=production`).
+  - Telegram (opcional, quando Miguel criar o bot): `TELEGRAM_BOT_TOKEN`,
+    `TELEGRAM_CHANNEL_ID`.
+  - Seven TV (opcional, pendente de descoberta): `SEVENTV_API_URL`,
+    `SEVENTV_API_KEY`, `SEVENTV_API_TEST_ENDPOINT`,
+    `SEVENTV_API_CUSTOMER_ENDPOINT`, `SEVENTV_API_RENEW_ENDPOINT`.
+- Como criar: Render Dashboard > New > Blueprint > conecte o
+  repositório `donodohappymod-sudo/vortex-play-bot`, branch `main`.
+  **Não mexer nos projetos antigos do workspace "My Workspace".**
+- Depois do deploy: abrir `<url-do-serviço>/health` e ver o log do
+  Render, onde o QR do WhatsApp aparece para escanear.
+
+## Push para o GitHub — pronto, NÃO executado
+
+- Estado: repo local com as mudanças desta revisão na branch `main`,
+  remote `origin` já configurado. Commit 6219904 (anterior) + mudanças
+  desta revisão aguardando commit.
+- **Não foi feito push porque o GitHub não aceita senha para git e não
+  há token salvo.** Falta um Personal Access Token do Miguel:
+  GitHub > Settings > Developer settings > Personal access tokens >
+  Tokens (classic) > Generate new token, com permissão `repo`
+  (conteúdo do repositório), validade curta (ex.: 7 dias), e o token
+  deve ser guardado no cofre seguro — nunca no chat nem no código.
+- Com o token, o push é um único comando (a partir da pasta do projeto):
+  ```
+  git add -A && git commit -m "Organiza bot, adiciona /health e checklist 100%" && git push -u origin main
+  ```
+  O Git vai pedir usuário (`donodohappymod-sudo`) e senha (= o token).
+  Depois disso o Render pode ser criado a partir do repositório.
 
 ## O que NÃO está conectado ainda
 
 - WhatsApp: nenhum QR escaneado, nenhuma mensagem enviada a clientes reais.
 - Telegram: nenhum bot criado no BotFather, nenhum token, nenhum canal.
 - Painel Seven TV: nenhuma chave de API de Revenda, nenhum cliente/teste criado.
-- GitHub: repositório local pronto, nada enviado.
+- GitHub: repositório criado e vazio, código ainda não enviado (falta o token).
 
-## Próximo passo exato para o Miguel
+## Início ao vivo do WhatsApp — NÃO completou nesta VM (limitação do ambiente)
 
-1. Escolher onde rodar (recomendado: Render free, ver README).
-2. Rodar o bot e escanear o QR com o WhatsApp 61 99878-7982.
-3. (Depois, se quiser) Criar o bot no Telegram via BotFather e
+- `npm start` com Baileys 7.0.2 tentou conectar e fechou com código 408
+  (timeout), 5 tentativas, sem o evento de QR chegar. Teste direto de
+  WebSocket para `wss://web.whatsapp.com/ws/chat` falhou com erro TLS
+  (`wrong version number`), embora HTTPS para `web.whatsapp.com`
+  responda 200 — a rede desta VM não deixa o Baileys abrir o WebSocket
+  do WhatsApp. Isso é limitação do ambiente de build, não do código:
+  no Render / no computador do Miguel, onde o WebSocket funciona, o
+  bot deve emitir o QR normalmente e salvar `qr.png`. **Nenhum QR
+  válido foi gerado aqui e nenhum foi deixado no projeto.**
+
+## Como o Miguel conecta o WhatsApp (depois do deploy)
+
+1. Abrir o log do Render (ou o `qr.png` gerado onde o bot rodar).
+2. No celular do número 61 99878-7982: WhatsApp > Aparelhos conectados >
+   Conectar um aparelho > escanear o QR.
+3. Pronto: o bot passa a responder. A sessão fica em `auth_info/`
+   (gitignored — não compartilhar nem commitar).
+
+## Próximo passo exato para o Miguel (nesta ordem)
+
+1. Gerar o token do GitHub (classic, permissão `repo`) e passar pelo
+   cofre seguro — ou autorizar o push pelo navegador.
+2. Depois do push, criar o Blueprint no Render (Web Service free, branch `main`).
+3. Escanear o QR com o WhatsApp 61 99878-7982.
+4. (Depois, se quiser) Criar o bot no Telegram via BotFather e
    configurar `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHANNEL_ID`.
-4. (Depois) No painel Seven TV, Integrações > API de Revenda, anotar
+5. (Depois) No painel Seven TV, Integrações > API de Revenda, anotar
    URL/autenticação/endpoints e configurar `SEVENTV_API_*`.
 
 ## Riscos avisados
@@ -65,4 +150,5 @@ Projeto: `~/workspace/vortex-bot/`
 - Baileys é biblioteca não oficial de WhatsApp Web: há risco de o
   número ser restrito pelo WhatsApp. A Cloud API oficial é o caminho
   mais seguro a longo prazo.
-- Plano free do Render pode dormir e exigir novo QR após redeploy.
+- Plano free do Render dorme após 15 min sem tráfego e pode exigir
+  novo QR após redeploy.

@@ -2,5 +2,6 @@ node_modules/
 auth_info/
 qr.png
 .env
+.env.*
 *.log
 .DS_Store

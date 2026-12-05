@@ -79,32 +79,51 @@ A API de Revenda está em dry-run: sem endpoint/chave confirmados,
 Próximo passo: no painel, Integrações > API de Revenda, anotar URL,
 autenticação e endpoints, e configurar as variáveis `SEVENTV_API_*`.
 
-## Deploy gratuito (recomendado: Render)
+## Deploy gratuito (Render — Web Service, plano free)
 
 O GitHub guarda o código, mas não roda bot 24h. Para rodar:
-1. Crie um repositório no GitHub e suba este projeto (`git push`).
-2. No Render (render.com), New > Web Service > conecte o repositório.
-   O `render.yaml` + `Dockerfile` já estão prontos (plano free).
-3. Configure as variáveis de ambiente no Render (Telegram / Seven TV, se usar).
-4. Depois do deploy, rode o bot localmente uma vez para escanear o QR
-   (ou use o log do Render), pois a sessão do WhatsApp fica em `auth_info/`.
 
-**Limite do plano free:** o serviço pode dormir após inatividade e
-pode precisar re-escanear o QR após redeploy. Plano pago / VPS resolve.
+**Tipo de serviço (verificado nos docs do Render):** tem que ser
+**Web Service** (`type: web`, `plan: free`). O plano free **não existe**
+para Background Worker, Private Service nem Cron Job. E todo Web Service
+precisa escutar uma porta em `0.0.0.0:$PORT` — por isso o bot sobe um
+endpoint mínimo `GET /health` (`src/health.js`, `healthCheckPath: /health`
+no `render.yaml`). Sem ele o deploy falha ("no open ports detected").
+
+1. Suba o código ao GitHub (ver REPORT.md — falta o token do Miguel).
+2. No Render (render.com), New > Blueprint > conecte o repositório
+   `donodohappymod-sudo/vortex-play-bot`, branch `main`.
+   O `render.yaml` + `Dockerfile` já estão prontos (plano free).
+   **Não mexa nos projetos antigos do workspace "My Workspace".**
+3. Configure as variáveis de ambiente no Render (Telegram / Seven TV, se usar).
+4. Depois do deploy, abra a URL do serviço em `/health` para confirmar
+   que está no ar, e veja o log: o bot gera o `qr.png` (ou mostra o QR
+   no log) para escanear com o WhatsApp 61 99878-7982.
+
+**Limites do plano free:** o serviço dorme após 15 min sem tráfego de
+entrada e pode precisar re-escanear o QR após redeploy, porque a sessão
+em `auth_info/` não persiste sem disco no free. Plano pago / VPS resolve.
+O bot em si não dorme por falta de uso do WhatsApp: enquanto o serviço
+estiver acordado, o Baileys fica conectado; se dormir, desconecta.
 
 ## Estrutura
 
 ```
-index.js               # bot WhatsApp (Baileys)
+index.js               # bot WhatsApp (Baileys) + endpoint /health
 src/config.js          # preços, links, Pix (dados públicos do negócio)
 src/replies.js         # lógica de respostas (testável, sem rede)
+src/health.js          # GET /health e GET / (Render Web Service free)
+src/qr.js              # gera qr.png a partir do QR do Baileys
 telegram/bot.js        # bot Telegram (API oficial, polling)
 telegram/messages.js   # textos dos posts do canal
 telegram/post.js       # CLI para postar no canal
 panel/client.js        # Seven TV: link de teste + API Revenda (dry-run)
 panel/README.md        # o que falta descobrir na API de Revenda
-test/dry-run.js        # teste WhatsApp
+test/dry-run.js        # teste WhatsApp (12 casos + segurança)
 test/telegram-dry-run.js
 test/panel-dry-run.js
+test/health-dry-run.js # teste do endpoint /health (7 casos)
+CHECKLIST.md           # checklist item a item (PASS/FAIL) — 2026-12-05
+test-log.txt           # saída completa do npm test — 2026-12-05
 render.yaml / Dockerfile
 ```
