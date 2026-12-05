@@ -24,6 +24,14 @@ npm install
 npm start
 ```
 
+**Opção 1 — código de pareamento (recomendada, sem escanear nada):**
+1. Abra `https://vortex-play-bot.onrender.com/pair` (depois do deploy com esta versão).
+2. O telefone já vem preenchido: `61 99878-7982`. Clique em **Gerar código**.
+3. O código aparece GRANDE na tela.
+4. No celular do número 61 99878-7982: WhatsApp > Aparelhos conectados > Vincular um aparelho > Vincular com número de telefone > digite o código.
+5. Pronto: o bot passa a responder. O QR em `/qr` continua como alternativa.
+
+**Opção 2 — QR:**
 1. O bot gera `qr.png` na pasta do projeto e mostra o QR no terminal.
    (Na VM de build, o WebSocket do WhatsApp é bloqueado e o QR ao vivo
    não chegou — ver REPORT.md. No Render / PC do Miguel deve gerar normalmente.)
@@ -112,7 +120,8 @@ estiver acordado, o Baileys fica conectado; se dormir, desconecta.
 index.js               # bot WhatsApp (Baileys) + endpoint /health
 src/config.js          # preços, links, Pix (dados públicos do negócio)
 src/replies.js         # lógica de respostas (testável, sem rede)
-src/health.js          # GET /health e GET / (Render Web Service free)
+src/health.js          # GET /health, GET /, GET /qr e GET/POST /pair (Render Web Service free)
+src/pairing.js         # normalização do telefone + código de pareamento
 src/qr.js              # gera qr.png a partir do QR do Baileys
 telegram/bot.js        # bot Telegram (API oficial, polling)
 telegram/messages.js   # textos dos posts do canal
@@ -123,6 +132,7 @@ test/dry-run.js        # teste WhatsApp (12 casos + segurança)
 test/telegram-dry-run.js
 test/panel-dry-run.js
 test/health-dry-run.js # teste do endpoint /health (7 casos)
+test/pair-dry-run.js   # teste do pareamento /pair (30 casos, mock do socket)
 CHECKLIST.md           # checklist item a item (PASS/FAIL) — 2026-12-05
 test-log.txt           # saída completa do npm test — 2026-12-05
 render.yaml / Dockerfile

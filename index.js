@@ -1,6 +1,7 @@
-// Vortex Play TV — WhatsApp bot via Baileys (WhatsApp Web, QR login).
+// Vortex Play TV — WhatsApp bot via Baileys (WhatsApp Web).
+// Login por QR (/qr) ou por código de pareamento (/pair): o Miguel digita
+// o telefone, o bot gera um código e ele digita o código no WhatsApp.
 // Free, no paid platform. Run: npm install && npm start
-// Scan the QR in qr.png (or terminal) with WhatsApp > Aparelhos conectados.
 // Session is stored in ./auth_info (gitignored). Never commit it.
 const fs = require('fs');
 const path = require('path');
@@ -9,13 +10,18 @@ const { default: makeWASocket, useMultiFileAuthState, DisconnectReason } = requi
 const { getReply } = require('./src/replies');
 const { generateQrFile } = require('./src/qr');
 const { startHealthServer } = require('./src/health');
+const { requestPairingCode } = require('./src/pairing');
 
 // Render (Web Service free): precisa escutar uma porta, senão o deploy
 // falha. O servidor de saúde sobe ANTES do WhatsApp e é independente dele.
+// O pareamento por código (/pair) só fica disponível depois que o socket
+// do Baileys é criado: `pairingRequest` é preenchido em start(), abaixo.
 let whatsappConnected = false;
+let sockRef = null;
 startHealthServer({
   port: process.env.PORT,
   getStatus: () => ({ whatsapp: whatsappConnected ? 'connected' : 'not-connected' }),
+  requestPairingCode: async (phone) => requestPairingCode(sockRef, phone),
 });
 
 const QR_PATH = path.join(__dirname, 'qr.png');
@@ -26,6 +32,8 @@ async function start(attempt = 1) {
     auth: state,
     logger: pino({ level: 'warn' }),
   });
+  // Socket pronto: /pair passa a gerar código de pareamento.
+  sockRef = sock;
 
   sock.ev.on('creds.update', saveCreds);
 
