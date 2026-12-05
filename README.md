@@ -114,14 +114,49 @@ em `auth_info/` não persiste sem disco no free. Plano pago / VPS resolve.
 O bot em si não dorme por falta de uso do WhatsApp: enquanto o serviço
 estiver acordado, o Baileys fica conectado; se dormir, desconecta.
 
+> ⚠️ **O Render free FALHOU na prática (2026-12-05, à noite):** o Miguel
+> tentou parear e não conectou. Causas: (1) o bot antigo só tentava
+> reconectar 5 vezes e depois parava para sempre — corrigido em
+> `src/reconnect.js` + `index.js` (reconexão ilimitada com backoff
+> 5s→60s, e o `/pair` recria o socket antes de gerar o código);
+> (2) o free dorme e perde a sessão, então mesmo pareando, a conexão
+> cai. Ver "Outra opção de hospedagem" abaixo e REPORT.md.
+
+## Outra opção de hospedagem — Cloud API oficial (recomendada, grátis) ou Fly.io
+
+Comparado em 2026-12-05 com docs oficiais (ver REPORT.md):
+
+| Opção | Custo | Dorme? | Sessão persiste? | Precisa de cartão? | Pareamento? |
+|---|---|---|---|---|---|
+| **Cloud API (Meta, oficial) — RECOMENDADA** | Grátis: 1.000 respostas/mês; depois, por mensagem | Não se aplica — não há sessão; o webhook acorda o host | Não há sessão para perder | Não (só se passar de 1.000/mês) | Não — número registrado na Meta |
+| Fly.io (Baileys) | ~US$ 2,19/mês (256MB) ou ~US$ 3,69 (512MB) + volume US$ 0,15/GB | Não (`min_machines_running=1`, auto-stop off) | Sim, volume `vortex_auth` | Sim, após trial de US$ 1/7 dias | Sim, /pair ou /qr |
+| Railway | Grátis: US$ 1/mês de crédito, dorme 5–10 min; Hobby US$ 5/mês sempre ligado | Sim, no grátis | Só com volume (Hobby) | Não no trial | Sim, /pair ou /qr |
+| Render free (atual) | Grátis | Sim, 15 min sem tráfego | Não | Não | Sim, /pair ou /qr |
+
+**Cloud API — como migrar (sem mexer no Baileys até decidir):**
+1. No Meta Business, crie o app WhatsApp, registre o número 61 99878-7982 e gere o token permanente. Anote: `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VERIFY_TOKEN` (um valor que você inventa).
+2. No host (Render, que já está no ar), defina essas 3 variáveis de ambiente.
+3. Na Meta, cadastre o webhook `https://vortex-play-bot.onrender.com/webhook/whatsapp` com o mesmo `WHATSAPP_VERIFY_TOKEN`.
+4. Teste: mande "oi" para o número — a resposta vem da mesma lógica (`src/replies.js`).
+5. Quando confirmar que funciona, desligue o Baileys definindo `WHATSAPP_DISABLE_BAILEYS=1` — aí não há mais QR, pareamento, sessão nem risco de restrição do número. O webhook já está pronto em `src/cloudapi.js` + `/webhook/whatsapp`.
+
+**Fly.io — como migrar mantendo o Baileys (se preferir não mexer na Meta):**
+1. Instale o `flyctl` e faça `flyctl auth login` (conta do Miguel).
+2. `flyctl launch --no-deploy` (app `vortex-play-bot`, região `iad` — mais barata).
+3. `flyctl volumes create vortex_auth --size 1 --region iad` (a sessão `auth_info/` vive aqui).
+4. `flyctl deploy` — o `fly.toml` já está pronto (sempre ligado, volume, `AUTH_DIR=/data/auth_info`).
+5. Veja os logs ao vivo com `flyctl logs` (o Render não mostra em tempo real direito) e pareie em `https://vortex-play-bot.fly.dev/pair`.
+
 ## Estrutura
 
 ```
-index.js               # bot WhatsApp (Baileys) + endpoint /health
+index.js               # bot WhatsApp (Baileys) + Cloud API opcional + /health
 src/config.js          # preços, links, Pix (dados públicos do negócio)
 src/replies.js         # lógica de respostas (testável, sem rede)
-src/health.js          # GET /health, GET /, GET /qr e GET/POST /pair (Render Web Service free)
+src/health.js          # GET /health, GET /, GET /qr, GET/POST /pair e /webhook/whatsapp
 src/pairing.js         # normalização do telefone + código de pareamento
+src/reconnect.js       # backoff ilimitado + decisão de reconectar (novo)
+src/cloudapi.js        # WhatsApp Cloud API oficial — webhook + envio (novo)
 src/qr.js              # gera qr.png a partir do QR do Baileys
 telegram/bot.js        # bot Telegram (API oficial, polling)
 telegram/messages.js   # textos dos posts do canal
@@ -133,7 +168,9 @@ test/telegram-dry-run.js
 test/panel-dry-run.js
 test/health-dry-run.js # teste do endpoint /health (7 casos)
 test/pair-dry-run.js   # teste do pareamento /pair (30 casos, mock do socket)
+test/reconnect-dry-run.js # teste do backoff/reconexão (16 casos, novo)
+test/cloudapi-dry-run.js  # teste da Cloud API/webhook (25 casos, mock, novo)
 CHECKLIST.md           # checklist item a item (PASS/FAIL) — 2026-12-05
 test-log.txt           # saída completa do npm test — 2026-12-05
-render.yaml / Dockerfile
+render.yaml / Dockerfile / fly.toml
 ```

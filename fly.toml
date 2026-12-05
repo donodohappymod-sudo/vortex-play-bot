@@ -1,0 +1,50 @@
+# Fly.io — hospedagem do bot Baileys sempre ligado, com sessão persistente.
+# POR QUE FLY.IO: o Render free dorme após 15 min sem tráfego e NÃO tem
+# disco persistente — a sessão auth_info/ se perde a cada restart e o
+# pareamento tem que ser refeito. No Fly, a máquina fica ligada
+# (min_machines_running = 1, auto_stop off) e a sessão vive num volume.
+# CUSTO (Fly.io, verificado dez/2026 — não há mais plano grátis para
+# contas novas; só trial de US$ 1 / 7 dias, sem cartão):
+# - shared-cpu-1x 256MB em iad (Ashburn): ~US$ 2,19/mês; 512MB: ~US$ 3,69/mês
+# - volume 1GB: US$ 0,15/mês. Total com 512MB: ~US$ 3,84/mês.
+# - Depois do trial, precisa de cartão. Em gru (São Paulo) custa ~1,6x
+#   mais — iad é mais barato e a latência para o WhatsApp não importa.
+# NÃO mexe no deploy do Render (render.yaml continua existindo): o Render
+# fica como reserva / host do webhook da Cloud API.
+#
+# MIGRAÇÃO (na conta do Miguel, com flyctl instalado):
+#   flyctl auth login
+#   flyctl launch --no-deploy   # aceita o app vortex-play-bot, região iad
+#   flyctl volumes create vortex_auth --size 1 --region iad
+#   flyctl deploy
+#   # ver logs ao vivo (o Render não mostra em tempo real direito):
+#   flyctl logs
+#   # depois, parear em https://vortex-play-bot.fly.dev/pair
+#
+app = 'vortex-play-bot'
+primary_region = 'iad'
+
+[build]
+  dockerfile = 'Dockerfile'
+
+[env]
+  NODE_ENV = 'production'
+  PORT = '10000'
+  AUTH_DIR = '/data/auth_info'
+
+[http_service]
+  internal_port = 10000
+  force_https = true
+  auto_stop_machines = 'off'
+  auto_start_machines = true
+  min_machines_running = 1
+  processes = ['app']
+
+[[vm]]
+  cpu_kind = 'shared'
+  cpus = 1
+  memory_mb = 512
+
+[[mounts]]
+  source = 'vortex_auth'
+  destination = '/data'

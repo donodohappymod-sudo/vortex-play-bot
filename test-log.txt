@@ -1,6 +1,6 @@
 
 > vortex-bot@1.0.0 test
-> node test/dry-run.js && node test/telegram-dry-run.js && node test/panel-dry-run.js && node test/health-dry-run.js && node test/pair-dry-run.js
+> node test/dry-run.js && node test/telegram-dry-run.js && node test/panel-dry-run.js && node test/health-dry-run.js && node test/pair-dry-run.js && node test/reconnect-dry-run.js && node test/cloudapi-dry-run.js
 
 PASS  "oi" -> contém "Vortex Play TV"
 PASS  "Olá, bom dia" -> contém "teste grátis"
@@ -79,3 +79,49 @@ PASS  GET /pair?phone inválido JSON devolve erro
 PASS  POST /pair sem socket pronto mostra erro e formulário
 
 OK: pair dry-run passou.
+PASS  backoff 1ª tentativa = 5s
+PASS  backoff 2ª tentativa = 10s
+PASS  backoff 3ª tentativa = 20s
+PASS  backoff 4ª tentativa = 40s
+PASS  backoff 5ª tentativa = 60s (teto)
+PASS  backoff 10ª tentativa = 60s (teto, não para)
+PASS  backoff 100ª tentativa = 60s (ilimitado)
+PASS  backoff nunca é 0 nem negativo
+PASS  401 é loggedOut
+PASS  408 não é loggedOut
+PASS  515 não é loggedOut
+PASS  sem código não é loggedOut
+PASS  reconecta após 408 (timeout)
+PASS  reconecta após 515 (restart)
+PASS  reconecta sem código de erro
+PASS  NÃO reconecta com a mesma sessão após 401
+
+OK: reconnect dry-run passou.
+PASS  verifyWebhook aceita token certo e devolve challenge
+PASS  verifyWebhook recusa token errado
+PASS  verifyWebhook recusa sem verify_token configurado
+PASS  extrai 2 mensagens de texto
+PASS  primeira mensagem é o teste
+PASS  segunda mensagem é preço
+PASS  corpo vazio não extrai nada
+PASS  só statuses não extrai nada
+PASS  payload usa messaging_product whatsapp
+PASS  payload tem to e texto
+PASS  sem token: dry-run, sem fetch
+PASS  com token: chama graph.facebook.com v21.0
+PASS  com token: usa Bearer
+PASS  com token: envia o texto
+PASS  com token: devolve messageId
+PASS  resposta 401 da Meta vira erro claro
+PASS  handleWebhook processa 2 mensagens
+PASS  resposta do teste tem link do teste 6h
+PASS  resposta do preço tem R$ 35
+[vortex-bot] Health endpoint em http://0.0.0.0:0/health
+PASS  GET webhook com token certo devolve challenge
+PASS  GET webhook com token errado devolve 403
+PASS  POST webhook responde EVENT_RECEIVED
+PASS  POST webhook processou as 2 mensagens
+[vortex-bot] Health endpoint em http://0.0.0.0:0/health
+PASS  POST webhook sem Cloud API configurada responde 200
+
+OK: cloudapi dry-run passou.

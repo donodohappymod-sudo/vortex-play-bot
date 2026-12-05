@@ -1,7 +1,7 @@
 # CHECKLIST — Vortex Play TV Bot — 2026-12-05
 
 Verificação feita nesta data, no projeto `~/workspace/vortex-bot/`.
-`npm test` = 5 suites. Nenhum cliente/teste real criado, nenhuma mensagem
+`npm test` = 7 suites. Nenhum cliente/teste real criado, nenhuma mensagem
 enviada a clientes reais, nada pago, nenhum token/senha no código.
 
 ## 1. Organização do projeto — PASS
@@ -72,18 +72,55 @@ Tabela conferida em todas as respostas: 1m R$ 35, 3m R$ 90, 6m R$ 180, 12m R$ 36
 
 ## 6. Conexão ao vivo do WhatsApp — NÃO TESTÁVEL AQUI (limitação do ambiente)
 
-- [ ] `npm start` nesta VM: Baileys fecha com código 408 (timeout), 5 tentativas,
-      sem evento de QR — WebSocket do WhatsApp bloqueado aqui.
+- [ ] `npm start` nesta VM: Baileys fecha com código 408 (timeout),
+      WebSocket do WhatsApp bloqueado aqui.
       **Não é falha do código**: o mesmo fluxo deve gerar o QR no Render/PC.
+- [x] CORRIGIDO nesta revisão: antes o bot parava após 5 tentativas;
+      agora reconecta ilimitado (backoff 5s→60s), verificado ao vivo:
+      408 → "Reconectando em 5s (tentativa 1, sem limite)" → 408 →
+      "Reconectando em 10s (tentativa 2, sem limite)"
 - [ ] QR do WhatsApp NÃO gerado — depende do Miguel escanear após o deploy
       (WhatsApp 61 99878-7982 > Aparelhos conectados)
 
-## 7. Push para o GitHub — PRONTO, NÃO EXECUTADO (falta token)
+## 7. Push para o GitHub — código no ar; esta revisão só local
 
-- [x] Remote `origin` adicionado, branch `main`, working tree com as mudanças
-- [ ] Push NÃO feito: GitHub não aceita senha para git e não há token salvo.
-      Falta um Personal Access Token (classic) com permissão de conteúdo.
-      Comando pronto: `git push -u origin main` (com o token, ver REPORT.md).
+- [x] Código enviado ao GitHub (commits e92c63e, 738d643, 1464a8b) e
+      deploy live no Render em https://vortex-play-bot.onrender.com
+- [ ] Push DESTA revisão NÃO feito (tarefa pediu para não fazer push):
+      reconexão + Cloud API + fly.toml estão commitados só localmente.
+      Comando pronto: `git push origin main` (com o token).
+
+## 9. Reconexão ilimitada (`npm test` → test/reconnect-dry-run.js) — 16/16 PASS
+
+- [x] Backoff: 5s, 10s, 20s, 40s, 60s (teto); 10ª e 100ª tentativas = 60s
+- [x] 401 = loggedOut; 408/515/sem código não são loggedOut
+- [x] Reconecta após 408, 515 e sem código; não reconecta com a mesma
+      sessão após 401 (a sessão é apagada e recomeça do zero)
+- [x] Boot real: 408 → retry 5s → 408 → retry 10s (não para mais)
+
+## 10. Cloud API oficial (`npm test` → test/cloudapi-dry-run.js) — 25/25 PASS
+
+- [x] Verificação do webhook: token certo devolve challenge; errado → null; sem token → null
+- [x] Extrai 2 mensagens de texto; corpo vazio e só-statuses extraem 0
+- [x] Payload Graph API v21.0 com Bearer; sem token = dry-run sem fetch
+- [x] Erro 401 da Meta vira erro claro ("Invalid OAuth")
+- [x] `handleWebhook` responde teste (link 6h) e preço (R$ 35) com a mesma lógica do bot
+- [x] Rotas `/webhook/whatsapp`: GET challenge 200, token errado 403, POST EVENT_RECEIVED e processa as mensagens; sem Cloud API configurada, POST responde 200 sem processar
+- [ ] Cloud API NÃO ativada — depende do Miguel (conta Meta Business + número registrado + token permanente)
+
+## 11. Outra hospedagem — comparada com docs oficiais (2026-12-05)
+
+- [x] Fly.io: sem plano grátis para contas novas; trial US$ 1/7 dias; ~US$ 2,19/mês (256MB) ou ~US$ 3,69 (512MB) em iad + volume US$ 0,15/GB; `fly.toml` pronto (sempre ligado, volume `vortex_auth`, `AUTH_DIR=/data/auth_info`)
+- [x] Railway: grátis US$ 1/mês e dorme 5–10 min; Hobby US$ 5/mês sempre ligado — não escolhida (mais cara que Fly e o grátis também dorme)
+- [x] Cloud API (Meta): grátis 1.000 respostas/mês, sem QR/pareamento/sessão — RECOMENDADA; `src/cloudapi.js` + `/webhook/whatsapp` prontos
+- [x] `render.yaml` mantido intacto — Render continua como reserva / host do webhook
+- [ ] Migração NÃO executada — depende da decisão do Miguel (Cloud API grátis ou Fly.io ~US$ 3,84/mês com cartão)
+
+## Resumo
+
+- Testes automatizados: **104/104 PASS** (13 WhatsApp + 9 Telegram + 5 painel + 7 saúde + 30 pareamento + 16 reconexão + 25 Cloud API)
+- 100% do que pode ser testado sem rede externa, token ou QR: **PASS**
+- Pendências (todas do Miguel): decisão Cloud API (grátis) ou Fly.io (pago); token/canal do Telegram; API de Revenda do painel.
 
 ## 8. Pareamento por código /pair (`npm test` → test/pair-dry-run.js) — 30/30 PASS
 
@@ -105,10 +142,3 @@ Tabela conferida em todas as respostas: 1m R$ 35, 3m R$ 90, 6m R$ 180, 12m R$ 36
 - [x] `POST /pair` sem socket pronto mostra erro claro e o formulário
 - [x] Validação ao vivo (sem WhatsApp): `GET /pair` serve o formulário; `GET /health` ok; `POST /pair` com socket desconectado mostra o erro traduzido em pt-BR
 - [ ] Código real ainda NÃO gerado — depende do Miguel abrir `/pair` no Render depois do deploy desta versão e digitar o código no WhatsApp 61 99878-7982
-
-## Resumo
-
-- Testes automatizados: **64/64 PASS** (13 WhatsApp + 9 Telegram + 5 painel + 7 saúde + 30 pareamento)
-- 100% do que pode ser testado sem rede externa, token ou QR: **PASS**
-- Pendências (todas do Miguel): token GitHub para push, QR do WhatsApp,
-  token/canal do Telegram, API de Revenda do painel.
