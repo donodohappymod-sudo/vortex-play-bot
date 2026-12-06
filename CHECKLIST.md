@@ -1,7 +1,7 @@
 # CHECKLIST — Vortex Play TV Bot — 2026-12-05
 
 Verificação feita nesta data, no projeto `~/workspace/vortex-bot/`.
-`npm test` = 7 suites. Nenhum cliente/teste real criado, nenhuma mensagem
+`npm test` = 8 suites. Nenhum cliente/teste real criado, nenhuma mensagem
 enviada a clientes reais, nada pago, nenhum token/senha no código.
 
 ## 1. Organização do projeto — PASS
@@ -116,11 +116,30 @@ Tabela conferida em todas as respostas: 1m R$ 35, 3m R$ 90, 6m R$ 180, 12m R$ 36
 - [x] `render.yaml` mantido intacto — Render continua como reserva / host do webhook
 - [ ] Migração NÃO executada — depende da decisão do Miguel (Cloud API grátis ou Fly.io ~US$ 3,84/mês com cartão)
 
+## 12. Painel admin "Los Bot" (`npm test` → test/admin-dry-run.js) — 44/44 PASS
+
+- [x] Login só com `ADMIN_USER`/`ADMIN_PASSWORD` de env (nunca hardcode, nunca no git); sem elas, login falha e a página avisa
+- [x] Senha errada não entra (e conta a falha); senha certa entra, cria cookie httpOnly e redireciona para /admin
+- [x] Todas as rotas /admin/* sem login redirecionam para /admin/login; logout volta a pedir login
+- [x] Dashboard: WhatsApp conectado/não, uptime, versão, preços atuais, simulações, botões /pair e /qr, atalhos Seven TV/Instagram/canal
+- [x] Testar respostas: preço mostra R$ 360, mensagem livre "quanto custa?" responde preço — sem enviar nada
+- [x] Preços: salvar R$ 40/100/190/370 persiste em settings.json e o bot passa a responder R$ 40; R$ 0 rejeitado; restaurado para R$ 35/90/180/360
+- [x] Mensagens: override com placeholder {pixKey} funciona; reset volta ao texto padrão (comprovante)
+- [x] Logs e integrações abrem; integrações mostram Seven TV
+- [x] Telegram no painel: status "Sem token" (token nunca exibido), comandos /start /teste /preco /pix visíveis e testáveis (/preco → R$ 360)
+- [x] Enviar Telegram sem token é simulação (dry-run, mock chamado com o destino certo); destino inválido rejeitado; post no canal sem canal configurado avisa
+- [x] `src/telegram-send.js`: @usuario e -100... válidos, destino inválido rejeitado, texto pronto de preço/teste, sem token não chama a rede
+- [x] Posts do Telegram agora usam os preços/horas do painel (src/settings.js), não valores fixos
+- [x] Teste ao vivo do servidor (WHATSAPP_DISABLE_BAILEYS=1): login 200, /admin sem login 302, dashboard e Telegram OK
+- [ ] Usuário/senha de admin NÃO definidos — depende do Miguel escolher (nenhuma senha real criada)
+- [ ] Telegram NÃO conectado — depende do Miguel (TELEGRAM_BOT_TOKEN + TELEGRAM_CHANNEL_ID via env no VPS)
+
+
 ## Resumo
 
-- Testes automatizados: **104/104 PASS** (13 WhatsApp + 9 Telegram + 5 painel + 7 saúde + 30 pareamento + 16 reconexão + 25 Cloud API)
+- Testes automatizados: **148/148 PASS** (13 WhatsApp + 9 Telegram + 5 painel + 7 saúde + 30 pareamento + 16 reconexão + 25 Cloud API + 44 Los Bot/admin)
 - 100% do que pode ser testado sem rede externa, token ou QR: **PASS**
-- Pendências (todas do Miguel): decisão Cloud API (grátis) ou Fly.io (pago); token/canal do Telegram; API de Revenda do painel.
+- Pendências (todas do Miguel): decisão Cloud API (grátis) ou Fly.io (pago) / VPS Hostinger mensal; usuário e senha de admin do Los Bot; token/canal do Telegram; API de Revenda do painel.
 
 ## 8. Pareamento por código /pair (`npm test` → test/pair-dry-run.js) — 30/30 PASS
 

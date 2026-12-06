@@ -15,7 +15,7 @@
     "start": "node index.js",
     "start:telegram": "node telegram/bot.js",
     "telegram:post": "node telegram/post.js",
-    "test": "node test/dry-run.js && node test/telegram-dry-run.js && node test/panel-dry-run.js && node test/health-dry-run.js && node test/pair-dry-run.js && node test/reconnect-dry-run.js && node test/cloudapi-dry-run.js"
+    "test": "node test/dry-run.js && node test/telegram-dry-run.js && node test/panel-dry-run.js && node test/health-dry-run.js && node test/pair-dry-run.js && node test/reconnect-dry-run.js && node test/cloudapi-dry-run.js && node test/admin-dry-run.js"
   },
   "type": "commonjs",
   "version": "1.0.0"

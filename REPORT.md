@@ -262,3 +262,43 @@ real.
   mais seguro a longo prazo.
 - Plano free do Render dorme após 15 min sem tráfego e pode exigir
   novo QR após redeploy.
+
+## Painel admin "Los Bot" — 2026-12-05 (noite)
+
+O Miguel pediu um painel próprio do bot, completo, com design perfeito,
+tudo funcionando, chamado **Los Bot**, com login de usuário e senha só
+de admin (não é painel de cliente) — e reforçou que tem que incluir o
+Telegram também.
+
+**O que foi construído (commit local, sem push):**
+- `src/admin.js` — login admin (`GET/POST /admin/login`, usuário/senha
+  SÓ de `ADMIN_USER`/`ADMIN_PASSWORD` via env, comparação em tempo
+  constante, sessão por cookie httpOnly de 12h, logout, todas as rotas
+  `/admin/*` protegidas), dashboard, testar respostas, preços,
+  mensagens, logs, integrações e Telegram.
+- `src/settings.js` — preços e mensagens editáveis, salvos em
+  `data/settings.json` (gitignored, volume persistente no VPS),
+  validados (preços R$ 1–10.000, teste 1–24h, mensagens até 2000
+  caracteres, placeholders `{pixKey}` `{testLink}` `{price1}` etc.).
+  `src/replies.js` e `telegram/messages.js` agora usam esses valores —
+  mudar o preço no painel muda a resposta no WhatsApp e no Telegram.
+- `src/telegram-send.js` — envio para canal, chat privado ou grupo
+  (destino por @usuario ou ID, validado), textos prontos
+  (teste/preço/Pix/lançamento), comandos `/start` `/teste` `/preco`
+  `/pix` testáveis no painel, post no canal (lançamento, teste 6h,
+  preços, Pix). Sem `TELEGRAM_BOT_TOKEN`: dry-run, nada é enviado.
+  O token nunca é exibido no painel nem registrado em log.
+- `src/logs.js` — eventos em memória (máx. 200) para `/admin/logs`.
+- `.env.example` (raiz e VPS) com `ADMIN_USER`/`ADMIN_PASSWORD`;
+  `deploy/vps/docker-compose.yml` com volume `./data:/app/data`
+  para as configurações persistirem no VPS.
+- **Testes: 148/148 PASS** (`npm test`, 8 suites; admin 44/44, com
+  mock do Telegram — nada enviado de verdade). Teste ao vivo do
+  servidor com `WHATSAPP_DISABLE_BAILEYS=1`: login 200, `/admin`
+  sem login 302, login correto 302 + cookie, dashboard e Telegram OK.
+- **Nada criado, nada pago, nenhuma mensagem enviada a cliente real.**
+
+**O que falta do Miguel:** escolher o usuário e a senha de admin
+(nenhuma senha real foi criada — ele vai definir) e, para o Telegram,
+`TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHANNEL_ID` (BotFather + canal),
+como variáveis de ambiente no VPS.

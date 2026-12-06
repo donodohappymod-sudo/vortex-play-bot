@@ -50,6 +50,57 @@ Teste sem conectar o WhatsApp:
 npm test
 ```
 
+## Los Bot — painel admin próprio (`/admin`)
+
+Painel completo do bot, só para o administrador (não é painel de
+cliente). Design próprio, responsivo, marca "Los Bot" + Vortex Play TV.
+
+**Login:** abra `/admin/login` (ex.: `http://IP-DO-VPS:3000/admin/login`).
+Usuário e senha SÓ de variáveis de ambiente — nunca hardcode, nunca no
+código, nunca no chat:
+
+```bash
+ADMIN_USER=seu-usuario
+ADMIN_PASSWORD=sua-senha-forte
+```
+
+Sem elas, o painel mostra o aviso e ninguém entra. Sessão por cookie
+httpOnly (12h), logout em "Sair". Todas as rotas `/admin/*` exigem login.
+
+**O que tem no painel:**
+- **Dashboard** — status do serviço, WhatsApp conectado ou não, uptime,
+  versão, preços atuais, contadores de simulações, botões para `/pair`
+  e `/qr`, atalhos para o painel Seven TV, Instagram e canal.
+- **Testar respostas** — simula exatamente o que o bot responderia
+  (saudação, teste, preço, Pix, renovação ou mensagem livre), sem
+  enviar nada a ninguém.
+- **Telegram** — status (token configurado ou não, sem exibir o token),
+  comandos `/start`, `/teste`, `/preco`, `/pix` testáveis, envio de
+  mensagem para canal, chat privado ou grupo (destino por @usuario ou
+  ID), e post no canal (lançamento, teste 6h, preços, Pix). Sem token,
+  tudo é simulação (dry-run) — nada é enviado.
+- **Preços** — edita os 4 preços de venda e as horas do teste grátis
+  (validados: inteiros de R$ 1 a R$ 10.000, teste de 1 a 24h). Salvos
+  em `data/settings.json` (não vai para o git; no VPS, volume
+  `./data:/app/data` no `docker-compose.yml`).
+- **Mensagens** — edita os textos do bot (saudação, teste, preço, Pix,
+  renovação, resposta padrão), com placeholders `{pixKey}` `{testLink}`
+  `{price1}` `{price3}` `{price6}` `{price12}` `{testHours}` etc.
+  Campo vazio = texto padrão. Dá para voltar tudo ao padrão.
+- **Logs** — eventos recentes desde que o bot subiu (login, simulações,
+  mudanças de preço/mensagem, envios do Telegram).
+- **Integrações** — status do WhatsApp, Cloud API, Telegram e Seven TV,
+  com links (nada aqui cria cliente ou teste de verdade).
+
+**No VPS/Render:** copie `.env.example` para `.env` e preencha
+`ADMIN_USER`/`ADMIN_PASSWORD` (e `TELEGRAM_BOT_TOKEN` /
+`TELEGRAM_CHANNEL_ID` quando o Miguel fornecer). Depois reinicie o bot.
+
+**O que falta do Miguel:** escolher o usuário e a senha de admin (ele
+vai definir — nenhuma senha real foi criada por ele) e, para o
+Telegram, `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHANNEL_ID` (BotFather +
+canal, depois, como variável de ambiente no VPS).
+
 ## Telegram — ferramentas prontas (bot/canal ainda NÃO criados)
 
 Miguel não deu token nem link de canal ainda, então nada foi criado.
@@ -177,8 +228,12 @@ Comparado em 2026-12-05 com docs oficiais (ver REPORT.md):
 ```
 index.js               # bot WhatsApp (Baileys) + Cloud API opcional + /health
 src/config.js          # preços, links, Pix (dados públicos do negócio)
+src/settings.js        # preços/mensagens editáveis no Los Bot (data/settings.json)
 src/replies.js         # lógica de respostas (testável, sem rede)
 src/health.js          # GET /health, GET /, GET /qr, GET/POST /pair e /webhook/whatsapp
+src/admin.js           # painel admin "Los Bot" — login, dashboard, ferramentas
+src/telegram-send.js   # envio do Telegram pelo painel (dry-run sem token)
+src/logs.js            # registro de eventos em memória p/ /admin/logs
 src/pairing.js         # normalização do telefone + código de pareamento
 src/reconnect.js       # backoff ilimitado + decisão de reconectar (novo)
 src/cloudapi.js        # WhatsApp Cloud API oficial — webhook + envio (novo)
@@ -195,6 +250,7 @@ test/health-dry-run.js # teste do endpoint /health (7 casos)
 test/pair-dry-run.js   # teste do pareamento /pair (30 casos, mock do socket)
 test/reconnect-dry-run.js # teste do backoff/reconexão (16 casos, novo)
 test/cloudapi-dry-run.js  # teste da Cloud API/webhook (25 casos, mock, novo)
+test/admin-dry-run.js     # teste do painel Los Bot (44 casos: login, rotas protegidas, preços, mensagens, Telegram com mock, novo)
 CHECKLIST.md           # checklist item a item (PASS/FAIL) — 2026-12-05
 test-log.txt           # saída completa do npm test — 2026-12-05
 render.yaml / Dockerfile / fly.toml

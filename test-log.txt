@@ -1,6 +1,6 @@
 
 > vortex-bot@1.0.0 test
-> node test/dry-run.js && node test/telegram-dry-run.js && node test/panel-dry-run.js && node test/health-dry-run.js && node test/pair-dry-run.js && node test/reconnect-dry-run.js && node test/cloudapi-dry-run.js
+> node test/dry-run.js && node test/telegram-dry-run.js && node test/panel-dry-run.js && node test/health-dry-run.js && node test/pair-dry-run.js && node test/reconnect-dry-run.js && node test/cloudapi-dry-run.js && node test/admin-dry-run.js
 
 PASS  "oi" -> contém "Vortex Play TV"
 PASS  "Olá, bom dia" -> contém "teste grátis"
@@ -125,3 +125,50 @@ PASS  POST webhook processou as 2 mensagens
 PASS  POST webhook sem Cloud API configurada responde 200
 
 OK: cloudapi dry-run passou.
+PASS  telegram: @usuario é destino válido
+PASS  telegram: ID de grupo -100... é válido
+PASS  telegram: destino inválido é rejeitado
+PASS  telegram: texto pronto de preço tem R$ 35
+PASS  telegram: texto pronto de teste tem link
+PASS  telegram: sem token é dry-run e não envia
+PASS  admin: sem ADMIN_USER/PASSWORD não está configurado
+PASS  admin: sem configuração o login falha
+[vortex-bot] Health endpoint em http://0.0.0.0:0/health
+PASS  GET /admin/login responde 200
+PASS  GET /admin sem login redireciona para /admin/login
+PASS  GET /admin/telegram sem login redireciona
+PASS  login com senha errada não entra
+PASS  login errado conta falha
+PASS  login com senha certa redireciona para /admin
+PASS  login certo cria cookie httpOnly
+PASS  dashboard abre após login
+PASS  dashboard mostra WhatsApp conectado
+PASS  dashboard mostra preços R$ 35
+PASS  dashboard tem link para Telegram
+PASS  testar preço mostra tabela
+PASS  testar mensagem livre responde preço
+PASS  GET /admin/precos responde 200
+PASS  salvar preços responde ok
+PASS  preços salvos no arquivo
+PASS  bot passa a responder o preço novo
+PASS  preço inválido (R$ 0) é rejeitado
+PASS  preços restaurados para R$ 35
+PASS  GET /admin/mensagens responde 200
+PASS  mensagem personalizada usa placeholder do Pix
+PASS  reset volta ao texto padrão
+PASS  após reset o Pix volta a pedir comprovante
+PASS  página do Telegram abre
+PASS  página do Telegram mostra comandos
+PASS  página do Telegram não exibe token
+PASS  página do Telegram avisa sem token
+PASS  comando /preco testável no painel
+PASS  enviar Telegram sem token é simulação
+PASS  envio simulado chamou o mock com o destino certo
+PASS  enviar para destino inválido é rejeitado
+PASS  post no canal sem canal configurado avisa
+PASS  GET /admin/logs responde 200
+PASS  GET /admin/integracoes responde 200
+PASS  logout redireciona para o login
+PASS  após logout o dashboard volta a pedir login
+
+OK: admin dry-run passou.

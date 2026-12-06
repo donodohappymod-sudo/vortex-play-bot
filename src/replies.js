@@ -1,7 +1,24 @@
 // Pure message-matching logic, shared by WhatsApp and Telegram.
 // No network, no credentials, no invented test logins.
 // getReply(text) -> string | null (null = no text / ignore)
+// Preços e mensagens podem ser personalizados no painel Los Bot
+// (/admin): src/settings.js — sem personalização, valem os padrões
+// abaixo (mesmos valores de src/config.js).
 const cfg = require('./config');
+const settings = require('./settings');
+
+function priceLine(p) {
+  return `• ${p.label} — R$ ${p.total}`;
+}
+
+function priceValues() {
+  const s = settings.getSettings();
+  return {
+    prices: s.prices,
+    testHours: s.testHours,
+    byLabel: Object.fromEntries(s.prices.map((p) => [p.label, p.total])),
+  };
+}
 
 function normalize(text) {
   return String(text || '')
@@ -14,59 +31,75 @@ function normalize(text) {
 }
 
 function priceTable() {
+  const custom = settings.getMessage('price');
+  if (custom) return custom;
+  const { prices, testHours } = priceValues();
   return [
     '📺 *Vortex Play TV — Planos*',
     '',
-    '• 1 mês — R$ 35',
-    '• 3 meses — R$ 90',
-    '• 6 meses — R$ 180',
-    '• 12 meses — R$ 360',
+    ...prices.map(priceLine),
     '',
     'Canais ao vivo, filmes e séries, tudo em um só lugar.',
-    'Teste grátis de 6 horas antes de fechar. Quer testar?',
+    `Teste grátis de ${testHours} horas antes de fechar. Quer testar?`,
   ].join('\n');
 }
 
 function testReply() {
+  const custom = settings.getMessage('test');
+  if (custom) return custom;
+  const { testHours, byLabel } = priceValues();
   return [
     'Opa, beleza? Aqui é da Vortex Play TV 📺',
     '',
-    'Te mando um teste grátis de 6 horas, com canais ao vivo, filmes e séries.',
+    `Te mando um teste grátis de ${testHours} horas, com canais ao vivo, filmes e séries.`,
     'Me diz só: é pra TV Box, celular ou Smart TV?',
     '',
     `Link do teste: ${cfg.testLink}`,
     '',
-    'Depois do teste, o plano mensal é R$ 35, e tem 3 meses por R$ 90.',
+    `Depois do teste, o plano mensal é R$ ${byLabel['1 mês']}, e tem 3 meses por R$ ${byLabel['3 meses']}.`,
   ].join('\n');
 }
 
 function pixReply() {
+  const custom = settings.getMessage('pix');
+  if (custom) return custom;
+  const { prices } = priceValues();
+  const list = prices.map((p) => `R$ ${p.total} (${p.label})`).join(', ');
   return [
-    `Pra liberar seu acesso, faz o Pix de R$ 35 (1 mês), R$ 90 (3 meses), R$ 180 (6 meses) ou R$ 360 (12 meses) pra chave aleatória ${cfg.pixKey}, no ${cfg.pixBank}, e me manda o comprovante aqui.`,
+    `Pra liberar seu acesso, faz o Pix de ${list} pra chave aleatória ${cfg.pixKey}, no ${cfg.pixBank}, e me manda o comprovante aqui.`,
     '',
     'Assim que cair, eu já libero seu usuário e senha.',
   ].join('\n');
 }
 
 function renewReply() {
+  const custom = settings.getMessage('renew');
+  if (custom) return custom;
+  const { prices } = priceValues();
+  const list = prices.map((p) => `${p.label} R$ ${p.total}`).join(', ');
   return [
-    'Oi! Pra renovar seu acesso da Vortex Play TV: 1 mês R$ 35, 3 meses R$ 90, 6 meses R$ 180, 12 meses R$ 360.',
+    `Oi! Pra renovar seu acesso da Vortex Play TV: ${list}.`,
     '',
     `Faz o Pix pra chave aleatória ${cfg.pixKey}, no ${cfg.pixBank}, e me manda o comprovante aqui que eu libero na hora.`,
   ].join('\n');
 }
 
 function greetingReply() {
+  const custom = settings.getMessage('greeting');
+  if (custom) return custom;
+  const { testHours } = priceValues();
   return [
     'Opa, beleza? Aqui é da Vortex Play TV 📺',
     '',
-    'Quer um teste grátis de 6 horas, com canais ao vivo, filmes e séries? Me diz só: é pra TV Box, celular ou Smart TV?',
+    `Quer um teste grátis de ${testHours} horas, com canais ao vivo, filmes e séries? Me diz só: é pra TV Box, celular ou Smart TV?`,
     '',
     'Ou digita: TESTE, PREÇO, PIX ou RENOVAR.',
   ].join('\n');
 }
 
 function fallbackReply() {
+  const custom = settings.getMessage('fallback');
+  if (custom) return custom;
   return [
     'Opa, aqui é da Vortex Play TV 📺',
     'Me fala o que você precisa: teste grátis de 6h, preço, Pix ou renovação?',

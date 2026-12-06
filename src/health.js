@@ -18,6 +18,8 @@ const path = require('path');
 const querystring = require('querystring');
 const { normalizePhone } = require('./pairing');
 const cloudapi = require('./cloudapi');
+const { createAdmin } = require('./admin');
+const logs = require('./logs');
 
 const QR_PATH = path.join(__dirname, '..', 'qr.png');
 const DEFAULT_PHONE = '61 99878-7982';
@@ -39,12 +41,27 @@ function pairCodeHtml({ phone, code }) {
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vortex Play TV — Código do WhatsApp</title></head><body style="font-family:sans-serif;text-align:center;padding:24px;max-width:480px;margin:0 auto"><h1>Vortex Play TV</h1><p>Seu código de pareamento para o número <strong>${escapeHtml(phone)}</strong>:</p><p style="font-size:48px;letter-spacing:6px;font-weight:bold;margin:16px 0">${escapeHtml(code)}</p><p><strong>No WhatsApp:</strong> Aparelhos conectados &gt; Vincular um aparelho &gt; Vincular com número de telefone &gt; digite este código.</p><p>O código expira em poucos minutos. Se expirar, <a href="/pair">gere outro</a>.</p><p>Ou escaneie o QR em <a href="/qr">/qr</a>.</p></body></html>`;
 }
 
-function startHealthServer({ port, getStatus, requestPairingCode, verifyToken, onCloudWebhook } = {}) {
+function startHealthServer({ port, getStatus, requestPairingCode, verifyToken, onCloudWebhook, admin } = {}) {
   // Porta 0 = efêmera (só para testes). Só usa 10000 quando nenhuma porta foi dada.
   const listenPort = (port === undefined || port === null || port === '') ? 10000 : Number(port);
-  const server = http.createServer((req, res) => {
+  // Painel admin "Los Bot" (/admin/*): login por ADMIN_USER/ADMIN_PASSWORD
+  // (env). Nos testes, passa-se `admin` já criado com usuário/senha fixos.
+  const adminRouter = admin || createAdmin({ getStatus });
+  logs.info('[los-bot] Servidor subiu (Los Bot pronto em /admin).');
+  const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     const pathname = url.pathname;
+
+    // Painel admin — antes de tudo: rotas /admin/* só com login.
+    if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+      try {
+        await adminRouter.handle(req, res, url);
+      } catch (err) {
+        console.error('[los-bot] Erro no painel admin:', err.message);
+        if (!res.headersSent) { res.writeHead(500, { 'Content-Type': 'text/plain' }); res.end('erro interno\n'); }
+      }
+      return;
+    }
 
     if (req.method === 'GET' && pathname === '/health') {
       const status = typeof getStatus === 'function' ? getStatus() : {};
@@ -59,7 +76,7 @@ function startHealthServer({ port, getStatus, requestPairingCode, verifyToken, o
     }
     if (req.method === 'GET' && pathname === '/') {
       res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end('Vortex Play TV — bot rodando. Saúde em /health\n');
+      res.end('Los Bot — Vortex Play TV. Saúde em /health, painel admin em /admin\n');
       return;
     }
     if (req.method === 'GET' && (pathname === '/qr' || pathname === '/qr.png')) {
