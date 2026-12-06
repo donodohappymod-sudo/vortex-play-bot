@@ -122,6 +122,31 @@ estiver acordado, o Baileys fica conectado; se dormir, desconecta.
 > (2) o free dorme e perde a sessão, então mesmo pareando, a conexão
 > cai. Ver "Outra opção de hospedagem" abaixo e REPORT.md.
 
+## Servidor próprio (VPS) — DECISÃO DO MIGUEL (2026-12-05, noite)
+
+O Miguel pediu servidor próprio, e reforçou: **tem que ser BOM e entregar
+resultado, não só o mais barato**. Comparação completa em
+`deploy/vps/VPS-COMPARACAO.md` (preços de dez/2026, critério qualidade:
+uptime, São Paulo, suporte, SSD, backup, reputação).
+
+**Vencedor: Hostinger KVM 1 — R$ 29,99/mês no contrato de 24 meses
+(R$ 719,76 adiantado, parcelável em até 12x no cartão), renovação
+R$ 59,99/mês.** 1 vCPU, 4 GB RAM, 50 GB NVMe, datacenter em São Paulo,
+pagamento em reais com **Pix/boleto/cartão** (sem IOF), suporte 24/7 em
+português, backup semanal incluído, SLA 99,9%.
+2º: Vultr São Paulo High Performance 1 GB, US$ 9/mês (~R$ 49), 99,99%,
+mas só cartão e suporte em inglês. 3º: DigitalOcean US$ 6/mês, 99,99%,
+mas sem região em São Paulo. Reserva grátis: Oracle Always Free (US$ 0),
+com risco de recolhimento por ociosidade e falta de capacidade.
+Descartados: Hetzner (sem SP + KYC trava conta do Brasil) e Contabo
+(sem SP + suporte lento 24–48h).
+
+**Deploy no VPS:** tudo pronto em `deploy/vps/` — `docker-compose.yml`
+(volume persistente em `./data/auth_info`), `install.sh` (Ubuntu 24.04:
+Docker, git, firewall, clone, sobe o bot), `update.sh`, `backup.sh`,
+`.env.example` e `Caddyfile.example`. Passo a passo em
+`deploy/vps/README.md`. Depois de parear no VPS, desligue o Render.
+
 ## Outra opção de hospedagem — Cloud API oficial (recomendada, grátis) ou Fly.io
 
 Comparado em 2026-12-05 com docs oficiais (ver REPORT.md):

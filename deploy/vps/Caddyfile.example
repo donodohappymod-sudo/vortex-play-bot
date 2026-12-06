@@ -1,0 +1,9 @@
+# Caddy (opcional) — só se você tiver um domínio apontando para o IP do VPS.
+# Com domínio, o bot fica em https://bot.seudominio.com.br em vez de http://IP:3000.
+# Uso: instale o Caddy no VPS (apt install caddy) e copie este arquivo para
+# /etc/caddy/Caddyfile, trocando bot.seudominio.com.br pelo seu domínio.
+# Depois: systemctl reload caddy
+# O bot continua na porta 3000 local; o Caddy só faz o proxy reverso.
+bot.seudominio.com.br {
+    reverse_proxy 127.0.0.1:3000
+}

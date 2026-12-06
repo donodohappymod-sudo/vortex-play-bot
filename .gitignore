@@ -3,5 +3,7 @@ auth_info/
 qr.png
 .env
 .env.*
+deploy/vps/data/
+deploy/vps/.env
 *.log
 .DS_Store
