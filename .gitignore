@@ -7,3 +7,4 @@ deploy/vps/data/
 deploy/vps/.env
 *.log
 .DS_Store
+!deploy/vps/.env.example
